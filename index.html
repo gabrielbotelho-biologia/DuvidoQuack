@@ -260,5 +260,36 @@ function render(){
 }
 home();
 </script>
+<footer id="contador" hidden style="max-width:680px;margin:14px auto 0;text-align:center;font-size:.85rem;opacity:.75"></footer>
+<script>
+// Contador de acessos do Duvido, Quack!
+// "Pessoas" conta uma vez por navegador/aparelho (localStorage);
+// "acessos" conta uma vez por sessão/visita (sessionStorage).
+// Os números ficam no serviço público Abacus e aparecem no rodapé.
+(() => {
+  const host = location.hostname;
+  if (location.protocol !== "https:" || /^(localhost|127\.0\.0\.1)$/.test(host)) return;
+  const API = "https://abacus.jasoncameron.dev";
+  const NS = "gabrielbotelho-biologia.github.io";
+  const el = document.getElementById("contador");
+  const fmt = n => Number(n).toLocaleString("pt-BR");
+  async function contar(chave, storage, flag) {
+    let novo = false;
+    try { novo = !storage.getItem(flag); if (novo) storage.setItem(flag, "1"); } catch (e) { novo = true; }
+    let r = await fetch(`${API}/${novo ? "hit" : "get"}/${NS}/${chave}`, { cache: "no-store" });
+    if (!r.ok && !novo) r = await fetch(`${API}/hit/${NS}/${chave}`, { cache: "no-store" });
+    if (!r.ok) throw new Error("contador indisponível");
+    return (await r.json()).value;
+  }
+  (async () => {
+    try {
+      const pessoas = await contar("duvido-quack-pessoas", localStorage, "duvido-quack-contado");
+      const acessos = await contar("duvido-quack-acessos", sessionStorage, "duvido-quack-sessao");
+      el.textContent = `🦆 ${fmt(pessoas)} ${pessoas === 1 ? "pessoa já passou" : "pessoas já passaram"} por aqui · ${fmt(acessos)} ${acessos === 1 ? "acesso" : "acessos"}`;
+      el.hidden = false;
+    } catch (e) { /* sem contador, o jogo segue normal */ }
+  })();
+})();
+</script>
 </body>
 </html>
